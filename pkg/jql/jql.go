@@ -183,6 +183,10 @@ func (j *JQL) Raw(q string) *JQL {
 	if q == "" {
 		return j
 	}
+
+	// Fix invalid JQL escape sequences that might occur from shell processing
+	q = fixJQLEscapeSequences(q)
+
 	if hasProjectFilter(q) {
 		j.filters = j.filters[1:]
 	}
@@ -229,4 +233,20 @@ func hasProjectFilter(str string) bool {
 	regx := "(?i)((project)[\\s]*?={0,1}\\b)[^'.']"
 	m, _ := regexp.MatchString(regx, str)
 	return m
+}
+
+// fixJQLEscapeSequences fixes common invalid JQL escape sequences that might
+// occur from shell processing or other string manipulations.
+func fixJQLEscapeSequences(q string) string {
+	// Fix the common case where \! appears before ~ operator (to denote "not like")
+	// This happens when shell processing mangles !~ into \!~
+	q = strings.ReplaceAll(q, "\\!~", "!~")
+
+	// Fix other potential escape sequence issues
+	// JQL doesn't support \! as an escape sequence, so we remove the backslash
+	// before exclamation marks in contexts where it's clearly not meant to be escaped
+	invalidEscapePattern := regexp.MustCompile(`\\!([^'"\\]|$)`)
+	q = invalidEscapePattern.ReplaceAllString(q, "!$1")
+
+	return q
 }

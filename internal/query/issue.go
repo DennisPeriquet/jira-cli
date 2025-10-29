@@ -17,7 +17,7 @@ type Issue struct {
 	params *IssueParams
 }
 
-const defaultLimit = 100
+const defaultLimit = 1000
 
 // NewIssue creates and initializes a new Issue type.
 func NewIssue(project string, flags FlagParser) (*Issue, error) {
